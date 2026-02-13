@@ -8,7 +8,7 @@ services:
       MYSQL_USER: myuser
       MYSQL_PASSWORD: mypassword
     ports:
-      - "3306:3306"
+      - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
       - ./initdb:/docker-entrypoint-initdb.d
@@ -25,6 +25,9 @@ services:
       - "1099:1099"
     environment:
       - JAVA_OPTS=-Dcom.sun.management.jmxremote -Dcom.sun.management.jmxremote.port=9010 -Dcom.sun.management.jmxremote.rmi.port=1099 -Dcom.sun.management.jmxremote.authenticate=false -Dcom.sun.management.jmxremote.ssl=false -Djava.rmi.server.hostname=localhost
+      - export JAVA_TOOL_OPTIONS="-javaagent:/opt/opentelemetry-javaagent.jar"
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://ht-otel-collector:4318
+      - OTEL_SERVICE_NAME="tomcat-service"
     depends_on:
       - ht-mysql
       - ht-python-service
@@ -36,7 +39,7 @@ services:
     build:
       context: ./python-service
     ports:
-      - "5000:5000"
+      - "5001:5000"
     networks:
       - ht_network
 
