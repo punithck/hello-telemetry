@@ -10,11 +10,11 @@ COPY requirements.txt ./
 # Install the required packages
 RUN pip install --no-cache-dir -r requirements.txt
 
-# RUN opentelemetry-bootstrap -a install
+RUN opentelemetry-bootstrap -a install
 
 # Using gRpc port
-# ENV OTEL_EXPORTER_OTLP_ENDPOINT=http://ht-otel-collector:4317
-# ENV OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true
+ENV OTEL_EXPORTER_OTLP_ENDPOINT=http://ht-otel-collector:4317
+ENV OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED=true
 
 # Copy the rest of the application code into the container
 COPY . .
@@ -23,5 +23,5 @@ COPY . .
 EXPOSE 5000
 
 # Define the command to run the application
-# CMD [ "opentelemetry-instrument", "--service_name", "python-service", "python", "compute.py"]
-CMD ["python", "compute.py"]
+CMD [ "opentelemetry-instrument", "--service_name", "python-service", "python", "compute.py"]
+# CMD ["python", "compute.py"]

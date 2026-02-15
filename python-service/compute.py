@@ -30,37 +30,38 @@ resource = Resource.create({ResourceAttributes.SERVICE_NAME: "python-service"})
 # Initialize OpenTelemetry SDK
 
 # Metrics
-metric_exporter = OTLPMetricExporter(endpoint="http://ht-otel-collector:4317", insecure=True)
-metric_reader = PeriodicExportingMetricReader(metric_exporter,export_interval_millis=10000)
-meter_provider = MeterProvider(resource=resource,metric_readers=[metric_reader])
-metrics.set_meter_provider(meter_provider)
+# metric_exporter = OTLPMetricExporter(endpoint="http://ht-otel-collector:4317", insecure=True)
+# metric_reader = PeriodicExportingMetricReader(metric_exporter,export_interval_millis=10000)
+# meter_provider = MeterProvider(resource=resource,metric_readers=[metric_reader])
+# metrics.set_meter_provider(meter_provider)
 meter = metrics.get_meter(__name__)
 compute_request_count = meter.create_counter(name='app_compute_request_count', description="Counts the requests to compute-service",unit='1')
 
 # Traces
-span_exporter = OTLPSpanExporter(endpoint="http://ht-otel-collector:4317", insecure=True)
-span_processor = BatchSpanProcessor(span_exporter)
-tracer_provider = TracerProvider(resource=resource)
-tracer_provider.add_span_processor(span_processor)
-trace.set_tracer_provider(tracer_provider)
+# span_exporter = OTLPSpanExporter(endpoint="http://ht-otel-collector:4317", insecure=True)
+# span_processor = BatchSpanProcessor(span_exporter)
+# tracer_provider = TracerProvider(resource=resource)
+# tracer_provider.add_span_processor(span_processor)
+# trace.set_tracer_provider(tracer_provider)
 tracer = trace.get_tracer(__name__)
 
 # Logs
-log_exporter = OTLPLogExporter(endpoint="http://ht-otel-collector:4317", insecure=True)
-log_processor = BatchLogRecordProcessor(log_exporter)
-logger_provider = LoggerProvider(resource=resource)
-logger_provider.add_log_record_processor(log_processor)
-set_logger_provider(logger_provider)
-handler = LoggingHandler(level=logging.NOTSET ,logger_provider=logger_provider)
+# log_exporter = OTLPLogExporter(endpoint="http://ht-otel-collector:4317", insecure=True)
+# log_processor = BatchLogRecordProcessor(log_exporter)
+# logger_provider = LoggerProvider(resource=resource)
+# logger_provider.add_log_record_processor(log_processor)
+# set_logger_provider(logger_provider)
+# handler = LoggingHandler(level=logging.NOTSET ,logger_provider=logger_provider)
 
-# Configure logging
-logging.basicConfig(level=logging.NOTSET,handlers=[handler])
+# # Configure logging
+# logging.basicConfig(level=logging.NOTSET,handlers=[handler])
 
 # # Attach OTLP handler to root logger
 # logging.getLogger().addHandler(handler)
 
 # # Create different namespaced logger
 logger = logging.getLogger()
+logger.setLevel(logging.INFO)
 
 app = Flask(__name__)
 
@@ -68,15 +69,15 @@ app = Flask(__name__)
 def compute_average_age():  
 
     # Extract context
-    ctx = TraceContextTextMapPropagator().extract(request.headers)
+    # ctx = TraceContextTextMapPropagator().extract(request.headers)
 
-    with tracer.start_as_current_span("GoServiceCall",context=ctx):
+    with tracer.start_as_current_span("GoServiceCall"):
         compute_request_count.add(1)
 
     call_api_from_env()
 
     # Start a new span
-    with tracer.start_as_current_span("ComputeSpan",context=ctx):
+    with tracer.start_as_current_span("ComputeSpan"):
         logger.info("Average compute in progress")
 
         # Process the request data
