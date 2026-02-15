@@ -25,8 +25,8 @@ services:
       - "1099:1099"
     environment:
       - JAVA_OPTS=-Dcom.sun.management.jmxremote -Dcom.sun.management.jmxremote.port=9010 -Dcom.sun.management.jmxremote.rmi.port=1099 -Dcom.sun.management.jmxremote.authenticate=false -Dcom.sun.management.jmxremote.ssl=false -Djava.rmi.server.hostname=localhost
-      - export JAVA_TOOL_OPTIONS="-javaagent:/opt/opentelemetry-javaagent.jar"
-      - OTEL_EXPORTER_OTLP_ENDPOINT=http://ht-otel-collector:4318
+      - JAVA_TOOL_OPTIONS=-javaagent:/opt/opentelemetry-javaagent.jar
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://ht-otel-collector:4318 # using http port 
       - OTEL_SERVICE_NAME="tomcat-service"
     depends_on:
       - ht-mysql
@@ -34,12 +34,32 @@ services:
     networks:
       - ht_network
 
+# using gRpc port for exporting metrics
   ht-python-service:
     container_name: ht-python-service
     build:
       context: ./python-service
+    environment:
+      - GO_SERVICE_URL=http://ht-go-service:5002
     ports:
       - "5001:5000"
+    networks:
+      - ht_network
+
+  ht-go-service:
+    container_name: ht-go-service
+    build:
+      context: ./go-service
+    ports:
+      - "5002:5002"
+    environment:
+      - OTEL_RESOURCE_ATTRIBUTES="service.name=go-service,service.version=0.1.0"
+      - OTEL_EXPORTER_OTLP_ENDPOINT="http://ht-otel-collector:4317"
+      - OTEL_EXPORTER_OTLP_TRACES_ENDPOINT="http://ht-otel-collector:4317"
+      # - OTEL_PROPAGATORS=tracecontext,baggage
+      # - OTEL_GO_AUTO_GLOBAL=true
+      # - OTEL_GO_AUTO_INCLUDE_DB_STATEMENT=true
+      # - OTEL_GO_AUTO_PARSE_DB_STATEMENT=true
     networks:
       - ht_network
 
