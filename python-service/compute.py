@@ -7,7 +7,7 @@ import logging
 # OpenTelemetry SDK
 from opentelemetry.sdk.metrics import MeterProvider, Meter
 from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry import metrics,trace
+from opentelemetry import metrics,trace,baggage
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.exporter.otlp.proto.grpc.metric_exporter import OTLPMetricExporter
 from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
@@ -15,6 +15,7 @@ from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.semconv.resource import ResourceAttributes
 from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
+from opentelemetry.baggage.propagation import W3CBaggagePropagator
 
 from opentelemetry._logs import set_logger_provider
 from opentelemetry.exporter.otlp.proto.grpc._log_exporter import (
@@ -70,16 +71,23 @@ def compute_average_age():
 
     # Extract context
     # ctx = TraceContextTextMapPropagator().extract(request.headers)
+    baggage_ctx = W3CBaggagePropagator().extract(request.headers)
+    baggage_items = baggage.get_all(context=baggage_ctx)
+     # Convert Baggage items to a dictionary of attributes
+    attributes = {key: value for key, value in baggage_items.items()}
+    current_span = trace.get_current_span()
+    current_span.set_attributes(attributes)
 
+    compute_request_count.add(1)
     with tracer.start_as_current_span("GoServiceCall"):
-        compute_request_count.add(1)
-
-    call_api_from_env()
+        call_api_from_env()
 
     # Start a new span
     with tracer.start_as_current_span("ComputeSpan"):
-        logger.info("Average compute in progress")
-
+        for key, value in attributes.items():
+            logger_with_attributes = logging.LoggerAdapter(logger, {key: value})
+        logger_with_attributes.info("Average compute in progress")
+        
         # Process the request data
         data = request.json['data']
         if not data:

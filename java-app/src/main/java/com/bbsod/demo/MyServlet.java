@@ -39,6 +39,8 @@ import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor;
 import io.opentelemetry.api.GlobalOpenTelemetry;
 // OpenTelemetry API
 import io.opentelemetry.api.OpenTelemetry;
+import io.opentelemetry.api.baggage.Baggage;
+import io.opentelemetry.api.baggage.propagation.W3CBaggagePropagator;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
 import io.opentelemetry.api.metrics.LongCounter;
@@ -53,6 +55,8 @@ import io.opentelemetry.exporter.otlp.logs.OtlpGrpcLogRecordExporter;
 import io.opentelemetry.exporter.otlp.metrics.OtlpGrpcMetricExporter;
 import io.opentelemetry.exporter.otlp.trace.OtlpGrpcSpanExporter;
 import io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender;
+import io.opentelemetry.api.baggage.Baggage;
+import io.opentelemetry.api.baggage.propagation.W3CBaggagePropagator;
 
 public class MyServlet extends HttpServlet {
 
@@ -247,6 +251,13 @@ public class MyServlet extends HttpServlet {
         // .setParent(parentContext)
                 .startSpan();
         // Context context = Context.current().with(computeSpan);
+        // Create Baggage
+        Baggage baggage = Baggage.builder()
+                .put("user.id", "12345")
+                .put("user.name", "john")
+                .build();
+
+        Context contextWithBaggage = Context.current().with(baggage);
 
         try (Scope scope = computeSpan.makeCurrent(); CloseableHttpClient httpClient = HttpClients.createDefault()) {
             HttpPost httpPost = new HttpPost("http://ht-python-service:5000/compute_average_age");
@@ -265,6 +276,7 @@ public class MyServlet extends HttpServlet {
             // Inject the context into the HTTP request headers using W3CTraceContextPropagator 
             // W3CTraceContextPropagator propagator = W3CTraceContextPropagator.getInstance(); 
             // propagator.inject(context, httpPost, HttpPost::setHeader);
+            W3CBaggagePropagator.getInstance().inject(contextWithBaggage, httpPost, HttpPost::setHeader);
 
             try (CloseableHttpResponse response = httpClient.execute(httpPost)) {
                 String responseString = EntityUtils.toString(response.getEntity());
